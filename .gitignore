@@ -1,0 +1,19 @@
+# participant data
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# local files
+.DS_Store
