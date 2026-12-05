@@ -23,7 +23,7 @@ Computational models for our 9.660 final project. The models play the same sessi
   - For 4 choices: `P(click j) = (1 − ε)·P_choose(j) + ε·(1 − P_choose(j))/3`. 
   - For yes/no: `(1 − ε)·P(answer) + ε·(1 − P(answer))`.
 
-**Speed-up:** `model/build_table.py` enumerates all 180,012 possible grammar representations of rules once. After merging trees that pick the same choices,  we have 11,195 rows in a table to speed up calculations. 
+- **Speed-up table:** `model/build_table.py` enumerates all 180,012 possible grammar representations of rules once. After merging trees that pick the same choices,  we have 11,195 rows in a table to speed up calculations. 
 
 ## Setup
 - Node 18+ and Python 3 with `numpy`, `pandas`, `matplotlib`.
