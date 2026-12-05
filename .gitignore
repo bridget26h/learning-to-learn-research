@@ -4,9 +4,7 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/responses.csv
-!data/sessions.json
-!data/rule_table.json
-data/test_*
+data/sessions.json
 
 # generated files
 data/rule_table.json
