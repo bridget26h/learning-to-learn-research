@@ -1,0 +1,29 @@
+// bayesian model prior where our set of rules can be represented as a grammar 
+
+var max_depth = 2; // root = depth 0
+var p_op = 0.5; // probability that a node is an operator
+
+// recursively define a concept/rule as either an operator (AND/OR) with two sub-rules, or
+// features (color, shape, pattern) with a value (0, 1, 2, 3) for each value that a feature 
+// can take on
+// leaf nodes represent feature values
+// theta: the probability distribution over operators and features
+var concept = function(depth, theta) {
+  if (depth < max_depth && flip(p_op)) {
+    var left = concept(depth + 1, theta);
+    var right = concept(depth + 1, theta);
+    var op = flip(theta.and) ? 'AND' : 'OR';
+    return {op: op, left: left, right: right};
+  } else {
+    var dim = categorical({vs: [0, 1, 2], ps: theta.dims});
+    var value = uniformDraw([0, 1, 2, 3]);
+    return {dim: dim, value: value};
+  }
+};
+
+// checks if obj follows the rule 
+var follows = function(rule, obj) {
+  return rule.op ? (rule.op == 'AND' ? (follows(rule.left, obj) && follows(rule.right, obj))
+                                     : (follows(rule.left, obj) || follows(rule.right, obj)))
+                 : obj[rule.dim] == rule.value;
+};

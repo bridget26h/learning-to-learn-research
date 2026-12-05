@@ -1,0 +1,122 @@
+// the model replays one participant's game and records, for every trial,
+// how likely the model is to give each answer
+//
+// - prior: the concept generator
+// - likelihood: a rule survives only if it agrees with all feedback so far in this rule
+// - choice: sample one surviving rule and click an option it says is correct
+// - transfer: after each rule, add the expected #AND, #OR and #features per dimension of the
+// surviving rules to running counts, which set the generator's probabilities
+
+var P_OP = 0.5;
+var input = json.read(argv.input);
+var rules = json.read(input.table); // table of all possible rules
+var ALL_RULES = _.range(rules.length); // enumerating the rules
+var OPTIONS = [0, 1, 2, 3]; // 4 answer choices in each trial
+
+
+// gets generator probabilities from the counts carried over from earlier rules seen
+var getTheta = function(counts, wOp, wDim) {
+  var pAnd = (0.5 + wOp * counts.and) / (1 + wOp * (counts.and + counts.or));
+  var totalDim = sum(counts.dim);
+  var pDims = map(function(c) { return (1/3 + wDim * c) / (1 + wDim * totalDim); }, counts.dim);
+  return {and: pAnd, dims: pDims};
+};
+
+// prior probability of every rule
+var getPriors = function(theta) {
+  return map(function(r) {
+    return r.mult
+      * Math.pow(P_OP, r.nAND + r.nOR) * Math.pow(1 - P_OP, r.nFree)
+      * Math.pow(theta.and, r.nAND) * Math.pow(1 - theta.and, r.nOR)
+      * Math.pow(theta.dims[0], r.dim[0]) * Math.pow(theta.dims[1], r.dim[1]) * Math.pow(theta.dims[2], r.dim[2])
+      * Math.pow(0.25, r.nLeaves);
+  }, rules);
+};
+
+// posterior over the valid rules 
+var getPosterior = function(validRules, priors) {
+  var weights = map(function(i) { return priors[i]; }, validRules);
+  return Infer({method: 'enumerate'}, function() {
+    return categorical({vs: validRules, ps: weights});
+  });
+};
+
+// samples a rule from the posterior, then chooses an option that the rule says is correct
+// if none of the options match the rule, then choose uniformly from all options
+var getChoiceProbs = function(validRules, priors, options) {
+  var weights = map(function(i) { return priors[i]; }, validRules);
+  // 
+  var clicks = Infer({method: 'enumerate'}, function() {
+    var rule = rules[categorical({vs: validRules, ps: weights})]; // samples a rule by weight
+    // option(s) the rule accepts (object == 1 in that rule)
+    var picked = filter(function(k) { return rule.ext[options[k]] == 1; }, OPTIONS);
+    return picked.length > 0 ? uniformDraw(picked) : uniformDraw(OPTIONS);
+  });
+  // returns probability of clicking each option in a vector of length 4
+  return map(function(k) { return Math.exp(clicks.score(k)); }, OPTIONS);
+};
+
+// keep only rules that agree with the feedback
+var applyFeedback = function(survivors, trial) {
+  return filter(function(i) {
+    return all(function(k) {
+      return rules[i].ext[trial.options[k]] == (k == trial.correct_index ? 1 : 0);
+    }, OPTIONS);
+  }, survivors);
+};
+
+// PLAYING THE GAME
+// going through one rule's trials in order and records predictions
+// returns which rules are still possible and the list of predictions
+var playTrials = function(trials, priors, survivors, results) {
+  if (trials.length == 0) {
+    return {survivors: survivors, results: results};
+  }
+  var trial = first(trials); // handles first trial
+
+  if (trial.kind == 'choice') {
+    var probs = getChoiceProbs(survivors, priors, trial.options);
+    var result = {trial_number: trial.trial_number, kind: 'choice', p: probs}; // records prediction
+    return playTrials(rest(trials), priors, applyFeedback(survivors, trial), results.concat([result]));
+  } else {
+    // chance that a sampled rule says "yes"
+    // there's no feedback, so no probs are updated
+    var posterior = getPosterior(survivors, priors);
+    // over all rules in posterior distribution, check if the object presented is accepted by the rule (1) or not (0)
+    var pYes = expectation(posterior, function(i) { return rules[i].ext[trial.obj]; }); 
+    var result = {trial_number: trial.trial_number, kind: 'yesno', pYes: pYes};
+    return playTrials(rest(trials), priors, survivors, results.concat([result]));
+  }
+};
+
+// goes through all rules in order and updates the probabilities of ops and features
+var playGame = function(gameRules, wOp, wDim, counts, results, thetas) {
+  if (gameRules.length == 0) {
+    return {trials: results, thetas: thetas}; // returns every trial prediction in game + theta used for each rule
+  }
+  var theta = getTheta(counts, wOp, wDim);
+  var priors = getPriors(theta);
+  var played = playTrials(first(gameRules).trials, priors, ALL_RULES, []); // play's this next rule's trials
+
+  // updating counts of rules
+  var posterior = getPosterior(played.survivors, priors); // surviving valid rules, weighted by priors
+  // 
+  var newCounts = {
+    and: counts.and + expectation(posterior, function(i) { return rules[i].nAND; }), // avg AND count across learner's beliefs, weighted by prob
+    or: counts.or + expectation(posterior, function(i) { return rules[i].nOR; }),
+    dim: map(function(d) {
+      return counts.dim[d] + expectation(posterior, function(i) { return rules[i].dim[d]; });
+    }, [0, 1, 2]) // new counts for color, shape, and pattern
+  };
+  // recursively play the next rule in the game, passing along updated counts and results
+  return playGame(rest(gameRules), wOp, wDim, newCounts,
+                  results.concat(played.results), thetas.concat([theta]));
+};
+
+// runs the whole game
+var start = {and: 0, or: 0, dim: [0, 0, 0]};
+var output = map(function(s) {
+  var game = playGame(input.rules, s.wOp, s.wDim, start, [], []);
+  return {wOp: s.wOp, wDim: s.wDim, trials: game.trials, thetas: game.thetas};
+}, input.settings); // settings is the 5x5 grid of wOp and wDim values to try
+json.write(argv.output, {participant_id: input.participant_id, results: output});
