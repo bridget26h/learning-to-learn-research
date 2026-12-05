@@ -1,0 +1,10 @@
+{
+  "name": "learning-to-learn-model",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hierarchical Bayesian rule-learning models for the learning-to-learn game (9.66/9.660 final project)",
+  "dependencies": {
+    "webppl": "0.9.15",
+    "webppl-json": "^0.0.1"
+  }
+}
