@@ -3,6 +3,20 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+data/responses.csv
+data/sessions.json
+data/test_*
+
+# generated files
+data/rule_table.json
+results/
+
+# tests
+tests/
+game/
+
+# node
+node_modules/
 
 # python
 __pycache__/
