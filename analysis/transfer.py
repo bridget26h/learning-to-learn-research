@@ -103,8 +103,58 @@ def fit_transfer_model(transfer):
 
     return result
 
+def fit_learning_speed(transfer):
+    """
+    test if learning across OR transfer trials
+    differs between training groups
+    """
+    or_data = transfer[
+        transfer['rule_kind'] == 'or'
+    ].copy()
+
+    or_data['trial_position'] = (
+        or_data['trial_in_rule'] + 1
+    )
+
+    # treat trial position as categorical variable
+    # to allow nonlinear learning curves
+    model = smf.gee(
+        formula=(
+            'correct ~ C(group, Treatment(reference="CONTROL")) '
+            '* C(trial_position, Treatment(reference=1))'
+        ),
+        groups='participant_id',
+        data=or_data,
+        family=sm.families.Binomial(),
+        cov_struct=sm.cov_struct.Exchangeable()
+    )
+
+    result = model.fit()
+
+    print('\nOR transfer learning-speed analysis:')
+    print(result.summary())
+
+    # jointly test whether learning curves differ by group
+    terms = [
+        name for name in result.params.index
+        if ':' in name
+    ]
+
+    R = np.zeros((len(terms), len(result.params)))
+
+    for i, term in enumerate(terms):
+        R[i, result.params.index.get_loc(term)] = 1
+
+    test = result.wald_test(R)
+
+    print('\nGroup x trial position interaction:')
+    print(test)
+
+    return result
+
 
 if __name__ == '__main__':
     transfer = load_transfer_data()
     transfer_summary(transfer)
     fit_transfer_model(transfer)
+    fit_learning_speed(transfer)
