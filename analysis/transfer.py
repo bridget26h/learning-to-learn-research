@@ -16,8 +16,7 @@ import statsmodels.formula.api as smf
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / 'data' / 'raw' / 'responses_final.csv'
-
+DATA = ROOT / 'data' / 'processed' / 'clean_responses.csv'
 
 def load_transfer_data():
     df = pd.read_csv(DATA)
