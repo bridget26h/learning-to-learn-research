@@ -3,7 +3,6 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-!data/responses.csv
 data/sessions.json
 
 # generated files
@@ -30,3 +29,6 @@ __pycache__/
 
 # local files
 .DS_Store
+
+# Participant-level responses
+data/*.csv
