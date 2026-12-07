@@ -1,9 +1,8 @@
 """
-Fits the WebPPL model for every participant over a 5x5 grid of transfer weights for 
-operators (wOp) and features (wDim)
+Runs the WebPPL model for every participant's game sequence over a 5x5 grid of transfer 
+weights for operators (wOp) and features (wDim)
 
-One WebPPL process per participant runs every (wOp, wDim) setting on that person's exact
-trial sequence and saves the click probabilities (P_choose) for every trial. 
+Saves the click probabilities (P_choose) for every trial
 
 The grid includes 0 for both weights, so it covers all four model types we are testing:
 - independent = (0, 0)
@@ -62,7 +61,7 @@ def main():
 
     sessions = json.load(open(args.sessions))[:args.limit]
     print(f'{len(sessions)} participants x {len(WEIGHTS) ** 2} settings, {args.workers} workers -> {args.out}')
-    
+
     start = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:   # several participants at once
         futures = [pool.submit(run_one, s, args.out, args.table) for s in sessions]
