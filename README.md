@@ -26,10 +26,9 @@ Computational models for our 9.660 final project. The models play the same sessi
 - **Speed-up table:** `model/build_table.py` enumerates all 180,012 possible grammar representations of rules once. After merging trees that pick the same choices,  we have 11,195 rows in a table to speed up calculations. 
 
 ## Setup
-- Node 18+ and Python 3 with `numpy`, `pandas`, `matplotlib`.
-- In the repo root:
+- Node 18+ and Python 3. In the repo root:
 
 ```bash
-npm install                      
+npm install
+pip install -r requirements.txt
 python3 model/build_table.py data/rule_table.json
-```
