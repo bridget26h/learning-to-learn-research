@@ -9,6 +9,7 @@ Clean and validate human responses
 - Save cleaned data without modifying the raw CSV
 """
 
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -63,7 +64,7 @@ def check_sessions(df):
     return pd.DataFrame(reports)
 
 
-def clean_data(df, quality):
+def clean_data(df, quality, exclude_resumed=False, max_tab_switches=None):
     # Keep complete sessions with valid accuracy labels
     valid = quality[
         quality['complete']
@@ -71,6 +72,12 @@ def clean_data(df, quality):
         & (quality['missing_accuracy'] == 0)
         & quality['group_consistent']
     ]
+
+    # Optional robustness checks (off by default)
+    if exclude_resumed:
+        valid = valid[~valid['resumed']]
+    if max_tab_switches is not None:
+        valid = valid[valid['tab_hidden'] <= max_tab_switches]
 
     # Optional list of known development/test participants
     excluded_ids = set()
@@ -90,12 +97,12 @@ def clean_data(df, quality):
     return clean, excluded_ids
 
 
-def main():
+def main(exclude_resumed=False, max_tab_switches=None):
     OUT.mkdir(parents=True, exist_ok=True)
 
     df = load_data()
     quality = check_sessions(df)
-    clean, excluded_ids = clean_data(df, quality)
+    clean, excluded_ids = clean_data(df, quality, exclude_resumed, max_tab_switches)
 
     quality.to_csv(OUT / 'participant_quality.csv', index=False)
     clean.to_csv(OUT / 'clean_responses.csv', index=False)
@@ -122,4 +129,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--exclude-resumed', action='store_true')   # optional
+    parser.add_argument('--max-tab-switches', type=int)             # optional
+    args = parser.parse_args()
+    main(args.exclude_resumed, args.max_tab_switches)
