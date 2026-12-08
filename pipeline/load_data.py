@@ -1,9 +1,10 @@
 """
-turns the Supabase CSV data into a list of rules for each participant
-- keeps only complete sessions
+turns the cleaned responses (from pipeline/clean_data.py) into a list of rules for each participant,
+in the format the model reads
+- cleaning and exclusions happen in clean_data.py, so the model and the human analyses use the same people
 - skips part 1 calibration trials since those aren't modeled
 - objects represented by numbers from 0 to 63
-- keeps everyone by default; resumed sessions and tab switches are only flagged
+- resumed sessions and tab switches are kept as flags in each session
 """
 import argparse
 import json
@@ -73,23 +74,16 @@ def make_session(pid, d):
             'rules': rules}
 
 
-def main(csv_path, out_path, exclude_resumed=False, max_tab_switches=None):
-    # keep IDs of people who completed all trials
-    df = pd.read_csv(csv_path).drop_duplicates(subset=['participant_id', 'trial_number']) # reads the response csv 
+def main(csv_path, out_path):
+    df = pd.read_csv(csv_path) 
+    # checks that every participant has the right number of trials
     n_trials = df.groupby('participant_id')['trial_number'].nunique()
-    complete = n_trials[n_trials == N_TRIALS].index
-    print(f'participants in file: {len(n_trials)}; complete: {len(complete)}')
+    assert (n_trials == N_TRIALS).all(), 'every session should have 108 trials'
 
     # make session dict for each participant
-    sessions = [make_session(pid, d) for pid, d in df[df.participant_id.isin(complete)].groupby('participant_id')]
-
-    # optional exclusions - if people switched tabs or resumed a session, can choose to exclude them from analysis
+    sessions = [make_session(pid, d) for pid, d in df.groupby('participant_id')]
     print(f'resumed: {sum(s["flags"]["resumed"] for s in sessions)}; '
           f'any tab switch: {sum(s["flags"]["tab_hidden_trials"] > 0 for s in sessions)}')
-    if exclude_resumed:
-        sessions = [s for s in sessions if not s['flags']['resumed']]
-    if max_tab_switches is not None:
-        sessions = [s for s in sessions if s['flags']['tab_hidden_trials'] <= max_tab_switches]
 
     assert all(len(s['rules']) == 13 for s in sessions), 'every session should have 13 rules'
     json.dump(sessions, open(out_path, 'w'))
@@ -101,7 +95,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('csv')
     parser.add_argument('out')
-    parser.add_argument('--exclude-resumed', action='store_true') # optional
-    parser.add_argument('--max-tab-switches', type=int) # optional
     args = parser.parse_args()
-    main(args.csv, args.out, args.exclude_resumed, args.max_tab_switches)
+    main(args.csv, args.out)
