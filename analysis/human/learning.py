@@ -1,0 +1,76 @@
+
+"""
+Learning performance analysis
+
+Compare accuracy across six learning trials for single-feature, AND, and OR rules.
+"""
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+from helpers import FIGURES, load_trials
+
+def learning_summary(learning):
+    summary = (
+            learning.groupby(['rule_kind', 'trial_position'])['correct']
+            .agg(['mean', 'count'])
+            .reset_index()
+        )
+    
+    print('\nLearning accuracy by rule type:')
+    print(summary.round(3))
+
+    return summary
+
+
+def plot_learning_curves(summary):
+    FIGURES.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(6.5, 3.6))
+
+    labels = {
+        'and': 'AND',
+        'or': 'OR',
+        'single': 'Single-feature'
+    }
+
+    for rule in ['and', 'or', 'single']:
+        data = summary[summary['rule_kind'] == rule]
+
+        ax.plot(
+            data['trial_position'],
+            data['mean'] * 100,
+            marker='o',
+            markersize=4,
+            linewidth=2,
+            label=labels[rule]
+        )
+
+    ax.set_xlabel('Trial within rule')
+    ax.set_ylabel('Accuracy (%)')
+
+    ax.set_xticks(range(1, 7))
+    ax.set_yticks(range(0, 101, 20))
+    ax.set_ylim(0, 103)
+
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+
+    ax.grid(axis='y', alpha=0.15)
+    ax.tick_params(length=0)
+    ax.legend(frameon=False, loc='lower right')
+
+    plt.tight_layout()
+
+    path = FIGURES / 'learning_curves.pdf'
+    fig.savefig(path, bbox_inches='tight')
+    plt.close(fig)
+
+    print('\nSaved figure:', path)
+
+
+if __name__ == '__main__':
+    learning = load_trials(['single', 'operator'], 'choice')
+    summary = learning_summary(learning)
+    plot_learning_curves(summary)

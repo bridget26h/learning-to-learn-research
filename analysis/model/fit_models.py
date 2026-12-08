@@ -57,7 +57,8 @@ def log_likelihoods(p_human, n_options):
     """
     log-likelihood of all of a person's answers, for every eps value
     """
-    return np.array([np.log(add_mistakes(p_human, n_options, eps)).sum() for eps in EPS_VALUES])
+    return np.log(add_mistakes(p_human, n_options, EPS_VALUES[:, None])).sum(axis=1)
+
 
 
 
