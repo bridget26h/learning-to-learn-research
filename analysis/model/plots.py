@@ -59,7 +59,7 @@ def plot_learning_curves(pred, out_dir):
 
 def plot_transfer(pred, out_dir):
     """
-    shows the first two trials of each transfer rule by group
+    shows the second trial of each transfer rule by group
     """
     d = pred[(pred.phase == 'transfer') & (pred.kind == 'choice') & (pred.trial_in_rule == 1)]
     panels = [('and', 'familiar'), ('and', 'new'), ('or', 'familiar'), ('or', 'new')]
@@ -74,7 +74,7 @@ def plot_transfer(pred, out_dir):
         ax.set_xticks(x, GROUPS)
         ax.set_title(f'{kind.upper()} transfer, {fam} features')
         tidy(ax)
-    axes[0].set_ylabel('P(correct), trials 1-2')
+    axes[0].set_ylabel('P(correct), trial 2')
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='lower center', ncol=5, frameon=False)
     fig.tight_layout(rect=[0, 0.1, 1, 1])
