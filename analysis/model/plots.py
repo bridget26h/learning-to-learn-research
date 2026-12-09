@@ -4,8 +4,6 @@ Makes the figures from the tables that fit_models.py wrote.
 - fig_learning_curves.png: choice accuracy across the 6 trials of a rule, humans vs. models
 - fig_transfer_first_trials.png: first two trials of each transfer rule, by group
 - fig_joint_weights.png: the joint model's best (wOp, wDim) per person, by group
-
-Usage: python3 analysis/plots.py results/tables results/figures
 """
 import os
 import sys
@@ -36,24 +34,30 @@ def plot_learning_curves(pred, out_dir):
     humans vs models, for each phase and rule kind
     """
     choice = pred[pred.kind == 'choice']
-    panels = [('single', 'single'), ('operator', 'and'), ('operator', 'or'), ('operator', 'single'),
-              ('transfer', 'and'), ('transfer', 'or'), ('transfer', 'nested')]
-    fig, axes = plt.subplots(1, len(panels), figsize=(22, 3.4), sharey=True)
-    for ax, (phase, kind) in zip(axes, panels):
+    panels = [('single', 'single'), ('operator', 'and'), ('operator', 'or'),
+                ('transfer', 'and'), ('transfer', 'or'), ('transfer', 'nested')]
+    titles = ['A. Single-feature stage', 'B. AND training', 'C. OR training',
+                'D. AND transfer', 'E. OR transfer', 'F. Nested transfer']
+    fig, axes = plt.subplots(2, 3, figsize=(7.5, 5.1), sharey=True, sharex=True)
+    axes = axes.ravel()
+    for i, (ax, (phase, kind)) in enumerate(zip(axes, panels)):
         d = choice[(choice.phase == phase) & (choice.rule_kind == kind)]
         for who in ['humans'] + MODELS:
             curve = d.groupby('trial_in_rule')[who].mean()
             ax.plot(curve.index + 1, curve.values, color=COLORS[who], marker=MARKERS[who],
                     linewidth=2 if who == 'humans' else 1.5, label=who)
-        ax.set_title(f'{phase}: {kind}' + (' (control)' if (phase, kind) == ('operator', 'single') else ''))
+        ax.set_title(titles[i], fontsize=10)
         ax.set_xticks(range(1, 7))
-        ax.set_xlabel('trial within rule')
+        if i >= 3:
+            ax.set_xlabel('Trial within rule')
+        ax.axhline(.25, color='gray', linestyle=':', linewidth=.8)
         tidy(ax)
     axes[0].set_ylabel('P(correct)')
+    axes[3].set_ylabel('P(correct)')
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='lower center', ncol=5, frameon=False)
     fig.tight_layout(rect=[0, 0.1, 1, 1])
-    fig.savefig(os.path.join(out_dir, 'fig_learning_curves.png'), dpi=200)
+    fig.savefig(os.path.join(out_dir, 'fig_learning_curves_compact.pdf'), bbox_inches='tight')
     plt.close(fig)
 
 
@@ -106,9 +110,11 @@ def plot_joint_weights(joint, out_dir):
 
 
 def table_operator_weights(best, recovery, out_dir):
-    """Share of people whose best joint-model fit has wOp at the top of the grid (3), by group.
-    Compares the real data with recovery.py's fake data, where we know the true weights, to show
-    what share we'd expect from noise alone."""
+    """
+    share of people whose best joint-model fit has wOp at the top of the grid (3), by group.
+    compares the real data with recovery.py's fake data, where we know the true weights, to show
+    what share we'd expect from noise alone
+    """
     top = best.wOp.max()
     joint = best[best.model == 'joint']
     rows = []
