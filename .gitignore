@@ -8,7 +8,23 @@ data/sessions.json
 
 # generated files
 data/rule_table.json
+
+# generated results 
 results/*
+
+# include reported figures
+!results/figures/
+results/figures/*
+!results/figures/learning_curves.pdf
+!results/figures/transfer_accuracy.pdf
+!results/figures/feature_transfer.pdf
+!results/figures/fig_learning_curves_compact.pdf
+
+# include reported tables
+!results/tables/
+results/tables/*
+!results/tables/model_comparison.csv
+!results/tables/recovery_model_comparison.csv
 
 # tests
 tests/
