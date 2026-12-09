@@ -8,7 +8,7 @@ data/sessions.json
 
 # generated files
 data/rule_table.json
-results/
+results/*
 
 # tests
 tests/

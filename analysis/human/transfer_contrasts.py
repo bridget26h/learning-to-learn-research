@@ -31,7 +31,7 @@ def transfer_contrasts(transfer):
                          'OR_ci_low': np.exp(lo), 'OR_ci_high': np.exp(hi),
                          'p_raw': fit.pvalues['trained']})
     results = pd.DataFrame(rows)
-    results['p_holm'] = multipletests(results.p_raw, method='holm')[1]
+    results['p_holm'] = multipletests(results.p_raw, method='holm')[1] # accounts for the fact that the more tests you conduct more likely you are to find a significant result by chance
     return results
 
 
