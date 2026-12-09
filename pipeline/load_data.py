@@ -75,8 +75,12 @@ def make_session(pid, d):
 
 
 def main(csv_path, out_path):
-    df = pd.read_csv(csv_path) 
-    # checks that every participant has the right number of trials
+    # Read responses and remove duplicate trials
+    df = pd.read_csv(csv_path).drop_duplicates(
+        subset=['participant_id', 'trial_number']
+    )
+
+    # Check that every participant has 108 trials
     n_trials = df.groupby('participant_id')['trial_number'].nunique()
     assert (n_trials == N_TRIALS).all(), 'every session should have 108 trials'
 
